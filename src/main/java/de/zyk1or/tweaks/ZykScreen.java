@@ -23,8 +23,8 @@ public class ZykScreen extends Screen {
         Page(String t) { title = t; }
     }
 
-    private interface Click { void at(double mx, double my); }
-    private record Hit(int x, int y, int w, int h, Click click, boolean drag) {
+        private interface HitAction { void at(double mx, double my); }
+        private record Hit(int x, int y, int w, int h, HitAction click, boolean drag) {
         boolean in(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
     }
 
