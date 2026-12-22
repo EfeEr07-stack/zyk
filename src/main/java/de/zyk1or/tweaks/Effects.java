@@ -12,15 +12,20 @@ import java.util.*;
 
 public class Effects {
     public static final String[] TYPES = {"Shockwave", "Vortex", "Comet Swarm"};
-    private record Active(Vec3d pos, int type, int color, boolean shiny, float size, float density, long start, float life) { }
+    private record Active(Entity follow, Vec3d pos, int type, int color, boolean shiny, float size, float density, long start, float life) { }
     private static final List<Active> ACTIVE = new ArrayList<>();
     private static final Map<Integer, Long> ATTACKED = new HashMap<>();
 
     public static int color(Config.Effect e) { return 0xFFFFFF & MathHelper.hsvToRgb(e.hue % 0.999f, e.sat, e.bri); }
 
-    public static void spawn(Config.Effect e, Vec3d pos) {
+    public static void spawn(Config.Effect e, Vec3d pos) { add(e, null, pos); }
+
+    // Effekt, der mit dem Spieler mitfliegt (Totem in der Luft)
+    public static void spawnOn(Config.Effect e, Entity target) { add(e, target, target.getEntityPos()); }
+
+    private static void add(Config.Effect e, Entity follow, Vec3d pos) {
         if (!Zyk.cfg.modEnabled || !e.on || ACTIVE.size() > 20) return;
-        ACTIVE.add(new Active(pos, e.type, color(e), e.shiny, e.size, e.density, System.currentTimeMillis(), 900f / e.speed));
+        ACTIVE.add(new Active(follow, pos, e.type, color(e), e.shiny, e.size, e.density, System.currentTimeMillis(), 900f / e.speed));
     }
 
     private static Entity maceTarget;
@@ -56,14 +61,16 @@ public class Effects {
         long now = System.currentTimeMillis();
         for (Active a : ACTIVE) {
             float t = MathHelper.clamp((now - a.start) / a.life, 0f, 1f);
+            Vec3d pos = a.follow == null || a.follow.isRemoved() ? a.pos
+                    : a.follow.getLerpedPos(MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false));
             ctx.matrices().push();
-            ctx.matrices().translate(a.pos.x - cam.x, a.pos.y - cam.y, a.pos.z - cam.z);
+            ctx.matrices().translate(pos.x - cam.x, pos.y - cam.y, pos.z - cam.z);
             Matrix4f m = ctx.matrices().peek().getPositionMatrix();
             int alpha = (int) (230 * (1 - t));
             int col = (alpha << 24) | a.color;
             int core = a.shiny ? 0xFFFFFF : a.color;
             // aus der Ferne etwas breiter, damit dünne Ringe sichtbar bleiben
-            float minW = (float) a.pos.distanceTo(cam) * 0.004f;
+            float minW = (float) pos.distanceTo(cam) * 0.004f;
             if (a.type == 0) { // Shockwave: zwei glühende Ringe
                 float r = (0.3f + 2.2f * (1 - (1 - t) * (1 - t))) * a.size;
                 glowRing(vc, m, r, Math.max(minW, 0.07f * a.density), 0.1f, col, core);

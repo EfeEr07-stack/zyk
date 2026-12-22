@@ -2,6 +2,6 @@
   "required": true,
   "package": "de.zyk1or.tweaks.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["NetworkMixin", "TotemPopMixin", "HeldItemMixin", "ItemEntityMixin", "PlayerDropMixin", "HandledScreenMixin"],
+  "client": ["NetworkMixin", "TotemPopMixin", "TotemParticleMixin", "ParticleColorAccessor", "HeldItemMixin", "ItemEntityMixin", "PlayerDropMixin", "HandledScreenMixin"],
   "injectors": { "defaultRequire": 1 }
 }
